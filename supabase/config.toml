@@ -1,1 +1,13 @@
 project_id = "gjbhxppiufcpsjtaeqyl"
+
+[functions.mpesa-auth]
+verify_jwt = true
+
+[functions.mpesa-stk-push]
+verify_jwt = true
+
+[functions.mpesa-callback]
+verify_jwt = false
+
+[functions.mpesa-query-status]
+verify_jwt = true

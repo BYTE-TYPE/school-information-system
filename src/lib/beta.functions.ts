@@ -20,7 +20,7 @@ export const listBetaMessages = createServerFn({ method: "GET" })
 
 export const sendBetaMessage = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((d) => z.object({ message: z.string().trim().min(1).max(4000) }).parse(d))
+  .validator((d) => z.object({ message: z.string().trim().min(1).max(4000) }).parse(d))
   .handler(async ({ data, context }) => {
     const { supabase, userId } = context;
     const { error: insErr } = await supabase

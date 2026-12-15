@@ -56,7 +56,8 @@
 ## Outstanding configuration and production steps
 
 - Apply the migration to the target Supabase project.
-- Deploy all four Edge Functions.
+- Add the GitHub Actions repository secret `SUPABASE_ACCESS_TOKEN` and repository variable `SUPABASE_PROJECT_REF=gjbhxppiufcpsjtaeqyl`, then run **Deploy Supabase Edge Functions** from the Actions page while on `main`.
+- Deploy all four Edge Functions using the manual workflow; it does not apply database migrations or change M-Pesa secrets.
 - Configure and test the six M-Pesa secrets in Supabase.
 - Start in `SANDBOX`, register a public callback URL and run sandbox test numbers.
 - Create parent/student and invoice records in Supabase.

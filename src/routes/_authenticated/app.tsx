@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { ArrowRight, BookOpen, ClipboardList, CreditCard, GraduationCap, School, WalletCards } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BetaChat } from "@/components/BetaChat";
 import { JoinSchool } from "@/components/JoinSchool";
@@ -44,8 +45,6 @@ function collectLocalState(): Record<string, string> {
 function AppPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const hydratedRef = useRef(false);
   const lastSentRef = useRef<Record<string, string>>({});
   const syncUpRef = useRef<() => Promise<void>>(async () => {});
   const [status, setStatus] = useState<SyncStatus>("loading");
@@ -113,18 +112,10 @@ function AppPage() {
         if (error) setStatus("error");
         return;
       }
-      let changed = false;
       for (const row of rows ?? []) {
         if (window.localStorage.getItem(row.state_key) !== row.value) {
           window.localStorage.setItem(row.state_key, row.value);
-          changed = true;
         }
-      }
-      if (changed && !hydratedRef.current) {
-        hydratedRef.current = true;
-        // The app inside the frame reads its data on load, so reload it
-        // once after the saved copy has been written into this browser.
-        iframeRef.current?.contentWindow?.location.reload();
       }
       lastSentRef.current = collectLocalState();
       setStatus("saved");
@@ -156,14 +147,58 @@ function AppPage() {
   }
 
   return (
-    <div className="flex h-[100dvh] w-full flex-col">
-      <iframe
-        ref={iframeRef}
-        src="/dsams.html"
-        title="DSAMS"
-        className="min-h-0 w-full flex-1 border-0"
-      />
-      <div className="z-10 flex shrink-0 items-stretch gap-1 border-t border-[#d9a441]/40 bg-[#071d49] px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 sm:fixed sm:bottom-3 sm:right-3 sm:max-w-[calc(100vw-1.5rem)] sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
+    <div className="flex min-h-[100dvh] w-full flex-col bg-[#f3f5f7]">
+      <header className="border-b-4 border-[#d9a441] bg-[#0b1f33] text-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-4 sm:px-6">
+          <div className="grid h-10 w-10 place-items-center rounded-lg border border-white/15 bg-white/10 text-[#e6b85a]">
+            <GraduationCap className="h-5 w-5" />
+          </div>
+          <div>
+            <p className="font-bold">DSAMS by Generali</p>
+            <p className="text-xs text-white/60">Kenya National Edition</p>
+          </div>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 pb-28 sm:px-6 sm:py-10">
+        <p className="text-sm font-semibold text-[#9a742f]">Your school workspace</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#0b1f33]">Welcome to DSAMS</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">
+          Access school services, manage student applications, and review fee payments from one place.
+        </p>
+        <section className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <WorkspaceCard
+            Icon={CreditCard}
+            title="Financial management"
+            description="Review outstanding invoices, make M-Pesa payments, and access confirmed receipts."
+            action="Open payments"
+            onClick={() => navigate({ to: "/payments" })}
+          />
+          <WorkspaceCard
+            Icon={ClipboardList}
+            title="Student applications"
+            description="Submit and track student registration applications."
+            action="View applications"
+            onClick={() => navigate({ to: "/applications" })}
+          />
+          <WorkspaceCard
+            Icon={School}
+            title="School administration"
+            description="View your school portal, membership, activity, and finance summaries."
+            action="Open school portal"
+            onClick={() => navigate({ to: "/portal" })}
+          />
+          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:col-span-2 lg:col-span-3">
+            <div className="flex items-start gap-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-[#f6ecd6] text-[#8d6928]"><BookOpen className="h-5 w-5" /></div>
+              <div>
+                <h2 className="font-semibold text-[#0b1f33]">Secure school access</h2>
+                <p className="mt-1 text-sm text-slate-600">Your available records and tools depend on your account and school permissions.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+      <div className="fixed bottom-0 z-10 flex w-full items-stretch gap-1 border-t border-[#d9a441]/40 bg-[#071d49] px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] pt-2 sm:bottom-3 sm:right-3 sm:w-auto sm:max-w-[calc(100vw-1.5rem)] sm:flex-wrap sm:items-center sm:justify-end sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0">
         <span
           className={
             "hidden rounded-full px-3 py-1 text-xs font-semibold shadow sm:inline " +
@@ -180,6 +215,12 @@ function AppPage() {
         <JoinSchool />
         <BetaChat />
         <button
+          onClick={() => navigate({ to: "/payments" })}
+          className="min-h-11 min-w-0 flex-1 rounded-lg bg-emerald-600 px-1 py-2 text-[11px] font-semibold leading-tight text-white shadow-lg hover:opacity-90 sm:min-h-0 sm:flex-none sm:rounded-full sm:px-4 sm:text-sm"
+        >
+          Payments
+        </button>
+        <button
           onClick={signOut}
           className="min-h-11 min-w-0 flex-1 rounded-lg bg-primary px-1 py-2 text-[11px] font-semibold leading-tight text-primary-foreground shadow-lg hover:opacity-90 sm:min-h-0 sm:flex-none sm:rounded-full sm:px-4 sm:text-sm"
         >
@@ -193,5 +234,30 @@ function AppPage() {
         </button>
       </div>
     </div>
+  );
+}
+
+function WorkspaceCard({
+  Icon,
+  title,
+  description,
+  action,
+  onClick,
+}: {
+  Icon: typeof CreditCard;
+  title: string;
+  description: string;
+  action: string;
+  onClick: () => void;
+}) {
+  return (
+    <article className="flex min-h-56 flex-col rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div className="grid h-10 w-10 place-items-center rounded-lg bg-[#f6ecd6] text-[#8d6928]"><Icon className="h-5 w-5" /></div>
+      <h2 className="mt-4 font-semibold text-[#0b1f33]">{title}</h2>
+      <p className="mt-2 flex-1 text-sm leading-6 text-slate-600">{description}</p>
+      <button onClick={onClick} className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-[#8d6928]">
+        {action}<ArrowRight className="h-4 w-4" />
+      </button>
+    </article>
   );
 }

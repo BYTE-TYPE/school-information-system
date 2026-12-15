@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Activity, ArrowRight, BookOpen, GraduationCap, KeyRound, School, Users } from "lucide-react";
+import { Activity, ArrowRight, BookOpen, GraduationCap, KeyRound, School, Users, WalletCards } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/portal")({
@@ -48,6 +48,19 @@ function PortalPage() {
     queryKey: ["school-activity", sid], enabled: !!sid,
     queryFn: async () => (await supabase.from("school_activity").select("id, actor_email, kind, detail, created_at").eq("school_id", sid!).order("created_at", { ascending: false }).limit(100)).data ?? [],
   });
+  const finance = useQuery({
+    queryKey: ["school-finance", sid], enabled: !!sid,
+    queryFn: async () => {
+      const [payments, invoices] = await Promise.all([
+        supabase.from("payments").select("amount,transaction_status,created_at").eq("school_id", sid!),
+        supabase.from("invoices").select("total_amount,amount_paid,outstanding_balance").eq("school_id", sid!),
+      ]);
+      return {
+        payments: payments.data ?? [],
+        invoices: invoices.data ?? [],
+      };
+    },
+  });
 
   useEffect(() => {
     if (!sid) return;
@@ -65,7 +78,15 @@ function PortalPage() {
 
   const m = members.data ?? [];
   const a = activity.data ?? [];
+  const payments = finance.data?.payments ?? [];
+  const invoices = finance.data?.invoices ?? [];
+  const confirmed = payments.filter((x) => x.transaction_status === "SUCCESSFUL");
   const today = new Date().toDateString();
+  const collected = confirmed.reduce((sum, x) => sum + Number(x.amount || 0), 0);
+  const todayCollected = confirmed
+    .filter((x) => new Date(x.created_at).toDateString() === today)
+    .reduce((sum, x) => sum + Number(x.amount || 0), 0);
+  const outstanding = invoices.reduce((sum, x) => sum + Number(x.outstanding_balance || 0), 0);
   const stats = [
     { label: "Teachers", value: m.filter((x) => x.role === "teacher").length, Icon: BookOpen },
     { label: "Students", value: m.filter((x) => x.role === "student").length, Icon: GraduationCap },
@@ -95,6 +116,22 @@ function PortalPage() {
           </div>
         ))}
       </div>
+
+      <section className="mt-6 rounded-xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="flex items-center gap-2 font-semibold text-[#0b1f33]"><WalletCards className="h-5 w-5 text-[#b58a39]" />Finance management</h2>
+            <p className="mt-1 text-sm text-slate-500">Confirmed M-Pesa collections for this school.</p>
+          </div>
+          <button onClick={() => navigate({ to: "/payments" })} className="rounded-lg border border-[#d9a441] px-3 py-2 text-sm font-semibold text-[#75551c]">View transactions</button>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="rounded-lg bg-slate-50 p-4"><p className="text-xs text-slate-500">Collected</p><p className="mt-1 text-xl font-bold text-[#0b1f33]">KES {collected.toLocaleString()}</p></div>
+          <div className="rounded-lg bg-slate-50 p-4"><p className="text-xs text-slate-500">Outstanding</p><p className="mt-1 text-xl font-bold text-[#0b1f33]">KES {outstanding.toLocaleString()}</p></div>
+          <div className="rounded-lg bg-slate-50 p-4"><p className="text-xs text-slate-500">Today</p><p className="mt-1 text-xl font-bold text-[#0b1f33]">KES {todayCollected.toLocaleString()}</p></div>
+          <div className="rounded-lg bg-slate-50 p-4"><p className="text-xs text-slate-500">Successful / pending</p><p className="mt-1 text-xl font-bold text-[#0b1f33]">{confirmed.length} / {payments.filter((x) => x.transaction_status === "PENDING" || x.transaction_status === "PROCESSING").length}</p></div>
+        </div>
+      </section>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <section className="rounded-xl border border-slate-200 bg-white p-5">
